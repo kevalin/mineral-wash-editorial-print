@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mineral-Wash Editorial Print — p5.js Starter</title>
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #ebe5d9;
+      color: #2a2722;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      padding: 20px;
+    }
+    #canvas-host canvas {
+      display: block;
+      max-height: 82vh;
+      max-width: 92vw;
+      width: auto !important;
+      height: auto !important;
+      box-shadow: 0 22px 54px rgba(38, 30, 20, 0.15);
+    }
+    .bar { font-size: 12px; color: #6e665a; letter-spacing: 0.04em; }
+  </style>
+</head>
+<body>
+  <div id="canvas-host"></div>
+  <div class="bar">Seed <span id="seed-out">1047</span> · Press <b>Space</b> for new seed · <b>S</b> to save PNG</div>
+
+  <script>
+    // Self-contained deterministic 2D Perlin/FBM + Cold-Press Beer-Lambert Watercolor Engine
+    class FastNoise {
+      constructor(seed = 1) {
+        this.perm = new Uint8Array(512);
+        const p = new Uint8Array(256);
+        for (let i = 0; i < 256; i++) p[i] = i;
+        let s = (seed >>> 0) || 1;
+        const next = () => {
+          s = (s + 0x6d2b79f5) | 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        for (let i = 255; i > 0; i--) {
+          const j = Math.floor(next() * (i + 1));
+          [p[i], p[j]] = [p[j], p[i]];
+        }
+        for (let i = 0; i < 512; i++) this.perm[i] = p[i & 255];
+      }
+      fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+      lerp(a, b, t) { return a + t * (b - a); }
+      grad(h, x, y) {
+        switch (h & 7) {
+          case 0: return x + y; case 1: return x - y; case 2: return -x + y; case 3: return -x - y;
+          case 4: return x; case 5: return -x; case 6: return y; default: return -y;
+        }
+      }
+      noise2(x, y) {
+        const X = Math.floor(x) & 255, Y = Math.floor(y) & 255;
+        const xf = x - Math.floor(x), yf = y - Math.floor(y);
+        const u = this.fade(xf), v = this.fade(yf);
+        const aa = this.perm[this.perm[X] + Y], ab = this.perm[this.perm[X] + Y + 1];
+        const ba = this.perm[this.perm[X + 1] + Y], bb = this.perm[this.perm[X + 1] + Y + 1];
+        const x1 = this.lerp(this.grad(aa, xf, yf), this.grad(ba, xf - 1, yf), u);
+        const x2 = this.lerp(this.grad(ab, xf, yf - 1), this.grad(bb, xf - 1, yf - 1), u);
+        return this.lerp(x1, x2, v) * 0.5 + 0.5;
+      }
+      fbm(x, y, oct = 4) {
+        let sum = 0, amp = 0.5, freq = 1, norm = 0;
+        for (let i = 0; i < oct; i++) {
+          sum += amp * this.noise2(x * freq, y * freq);
+          norm += amp; amp *= 0.5; freq *= 2.03;
+        }
+        return sum / norm;
+      }
+    }
+
+    const W = 800, H = 1200;
+    const PAPER = [244, 238, 226];
+    let currentSeed = 1047;
+    let paperTooth = new Float32Array(W * H);
+
+    function hash2(x, y, s) {
+      let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041);
+      h = Math.imul((h ^ (h >>> 13)) | 0, 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+    const smoothstep = (e0, e1, x) => { const t = clamp01((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
+
+    function renderCottonPaper(seed) {
+      const fn = new FastNoise(seed + 17);
+      const pg = createGraphics(W, H);
+      pg.pixelDensity(1);
+      pg.loadPixels();
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const tooth = fn.fbm(x * 0.012, y * 0.012, 3) * 0.35 + fn.noise2(x * 0.095, y * 0.095) * 0.38 + hash2(x, y, seed) * 0.27;
+          paperTooth[i] = tooth;
+          const vig = ((x / W - 0.5) ** 2 + (y / H - 0.5) ** 2) * 14;
+          const d = (tooth - 0.5) * 14 - vig;
+          const o = i * 4;
+          pg.pixels[o] = PAPER[0] + d; pg.pixels[o + 1] = PAPER[1] + d * 0.96; pg.pixels[o + 2] = PAPER[2] + d * 0.9; pg.pixels[o + 3] = 255;
+        }
+      }
+      pg.updatePixels();
+      pg.noFill();
+      for (let i = 0; i < 300; i++) {
+        const fx = random(W), fy = random(H), len = random(4, 14), a = random(TWO_PI), b = random(-3, 3);
+        pg.stroke(188, 172, 145, random(26, 68));
+        pg.strokeWeight(random(0.4, 0.85));
+        const ex = fx + cos(a) * len, ey = fy + sin(a) * len;
+        pg.bezier(fx, fy, (fx + ex) / 2 - sin(a) * b, (fy + ey) / 2 + cos(a) * b, (fx + ex) / 2, (fy + ey) / 2, ex, ey);
+      }
+      image(pg, 0, 0);
+      pg.remove();
+    }
+
+    function paintWatercolorField({ seed, bounds, sdfFn, pigmentA, pigmentB = pigmentA, baseDensity = 0.9, edgePool = 0.18, granulation = 0.58, bloomSpots = [], edgeBleed = 5.5 }) {
+      const fn = new FastNoise(seed), fn2 = new FastNoise(seed + 911);
+      const x0 = max(0, floor(bounds.x0)), y0 = max(0, floor(bounds.y0));
+      const x1 = min(W - 1, ceil(bounds.x1)), y1 = min(H - 1, ceil(bounds.y1));
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      const snap = get(x0, y0, bw, bh); snap.loadPixels();
+      const pg = createGraphics(bw, bh); pg.pixelDensity(1); pg.loadPixels();
+
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const o = ((y - y0) * bw + (x - x0)) * 4;
+          const bR = snap.pixels[o], bG = snap.pixels[o + 1], bB = snap.pixels[o + 2];
+          pg.pixels[o] = bR; pg.pixels[o + 1] = bG; pg.pixels[o + 2] = bB; pg.pixels[o + 3] = 255;
+
+          const d = sdfFn(x, y, fn, fn2);
+          if (d > edgeBleed) continue;
+          const tooth = paperTooth[y * W + x], rand = hash2(x, y, seed + 53);
+          let mask = 1;
+          if (d > -3.5) {
+            const push = (tooth - 0.5) * 7.2 + (fn2.noise2(x * 0.21, y * 0.21) - 0.5) * 5.8 + (rand - 0.5) * 2.4;
+            const dp = d - push;
+            if (dp > 0.2) {
+              if (d < edgeBleed && rand > 0.85 + (d / edgeBleed) * 0.11 && tooth < 0.55) mask = 0.65 * (1 - d / edgeBleed);
+              else continue;
+            } else mask = smoothstep(0.2, -1.1, dp);
+          }
+
+          const wx = (fn2.noise2(x * 0.005, y * 0.005) - 0.5) * 84, wy = (fn.noise2(x * 0.005 + 11, y * 0.005 + 4) - 0.5) * 84;
+          const macro = fn.fbm((x + wx) * 0.0068, (y + wy) * 0.0068, 4);
+          const mid = fn2.fbm(x * 0.028, y * 0.028, 3), floc = fn2.noise2(x * 0.36, y * 0.36);
+          const ring = d <= 0.6 ? Math.exp(-Math.abs(d + 1.2) / 5.5) : 0;
+          const gran = ((1 - tooth) * 0.44 + (1 - floc) * 0.32 + (1 - mid) * 0.24 - 0.5) * granulation * 1.45;
+          let dens = baseDensity * (0.86 + (macro - 0.5) * 0.72) + gran + ring * edgePool;
+          if (tooth > 0.73 && rand > 0.65) dens *= 0.68;
+
+          for (const sp of bloomSpots) {
+            const dsq = (x - sp.x) ** 2 + (y - sp.y) ** 2;
+            if (dsq < sp.r * sp.r * 2.6) {
+              const n = Math.max(0, Math.sqrt(dsq) / sp.r + (mid - 0.5) * 0.5);
+              if (n < 1.55) dens += (-Math.exp(-n * n * 1.55) + Math.exp(-(((n - 0.9) / 0.22) ** 2)) * 0.2) * sp.strength;
+            }
+          }
+
+          const mixT = clamp01(fn2.fbm(x * 0.003 + 3, y * 0.003 + 9, 3) * 1.35 - 0.18);
+          const pR = lerp(pigmentA[0], pigmentB[0], mixT), pG = lerp(pigmentA[1], pigmentB[1], mixT), pB = lerp(pigmentA[2], pigmentB[2], mixT);
+          const dm = clamp01(dens * mask);
+          const tR = Math.pow(pR / 255, dm * 1.18), tG = Math.pow(pG / 255, dm * 1.18), tB = Math.pow(pB / 255, dm * 1.18);
+          const lift = dm * 0.045;
+          pg.pixels[o] = bR * tR + (pR - bR * tR) * lift;
+          pg.pixels[o + 1] = bG * tG + (pG - bG * tG) * lift;
+          pg.pixels[o + 2] = bB * tB + (pB - bB * tB) * lift;
+        }
+      }
+      pg.updatePixels(); image(pg, x0, y0); pg.remove();
+    }
+
+    function drawEtchedChords(count, box) {
+      noFill();
+      for (let i = 0; i < count; i++) {
+        const x1 = random(box.x0 - 28, box.x1 + 28), y1 = random(box.y0 - 24, box.y1 + 24);
+        const x2 = random(box.x0 - 28, box.x1 + 28), y2 = random(box.y0 - 24, box.y1 + 24);
+        const l = dist(x1, y1, x2, y2); if (l < 140) continue;
+        const nx = -(y2 - y1) / l, ny = (x2 - x1) / l, bend = random(-l * 0.14, l * 0.14);
+        stroke(28, 26, 24, i === 0 ? 180 : random(52, 115));
+        strokeWeight(i === 0 ? 1.35 : random(0.42, 0.85));
+        bezier(x1, y1, lerp(x1, x2, 0.33) + nx * bend, lerp(y1, y2, 0.33) + ny * bend, lerp(x1, x2, 0.66) + nx * bend, lerp(y1, y2, 0.66) + ny * bend, x2, y2);
+      }
+    }
+
+    function drawBranch(x, y, ang, len, w, depth, col) {
+      if (depth <= 0 || len < 9) return;
+      stroke(col[0], col[1], col[2], 228); strokeWeight(w); noFill();
+      let cx = x, cy = y, ca = ang;
+      beginShape(); curveVertex(cx, cy); curveVertex(cx, cy);
+      for (let i = 0; i < 4; i++) { ca += random(-0.05, 0.05); cx += cos(ca) * (len / 4); cy += sin(ca) * (len / 4); curveVertex(cx, cy); }
+      curveVertex(cx, cy); endShape();
+      const forks = depth > 2 ? 2 : (random() < 0.6 ? 2 : 1);
+      for (let f = 0; f < forks; f++) {
+        drawBranch(cx, cy, ca + (f - (forks - 1) / 2) * random(0.22, 0.42), len * random(0.68, 0.86), max(0.45, w * 0.64), depth - 1, col);
+      }
+    }
+
+    // Customize renderScene() below to compose new archetypes!
+    function renderScene() {
+      const box = { x0: W * 0.09, y0: H * 0.07, x1: W * 0.91, y1: H * 0.83 };
+      paintWatercolorField({
+        seed: currentSeed + 101,
+        bounds: { x0: box.x0 - 24, y0: box.y0 - 24, x1: box.x1 + 24, y1: box.y1 + 24 },
+        sdfFn: (x, y, fn, fn2) => {
+          const cx = W * 0.5, cy = (box.y0 + box.y1) * 0.5, hw = (box.x1 - box.x0) * 0.5, hh = (box.y1 - box.y0) * 0.5;
+          const dx = abs(x - cx) - (hw - 72), dy = abs(y - cy) - (hh - 72);
+          return Math.hypot(max(dx, 0), max(dy, 0)) + min(max(dx, dy), 0) - 72 + (fn.fbm(x * 0.008, y * 0.008, 3) - 0.5) * 26 + (fn2.noise2(x * 0.035, y * 0.035) - 0.5) * 8;
+        },
+        pigmentA: [88, 130, 166],  // Frost steel-blue
+        pigmentB: [120, 176, 138], // Lichen sage-green
+        bloomSpots: [{ x: W * 0.6, y: H * 0.58, r: 170, strength: 0.28 }],
+      });
+      drawEtchedChords(12, box);
+      for (let i = 0; i < 14; i++) {
+        const sx = W * random(0.18, 0.46), isCream = i % 3 === 1;
+        drawBranch(sx, box.y1 + 18, -HALF_PI + map(sx, W * 0.18, W * 0.46, -0.45, 0.62), random(82, 128), isCream ? 3.2 : 1.9, isCream ? 3 : 4, isCream ? [246, 242, 232] : [24, 23, 22]);
+      }
+      noStroke();
+      for (let i = 0; i < 24; i++) {
+        fill(random() < 0.45 ? [142, 168, 198, 210] : [250, 248, 242, 220]);
+        circle(random(W * 0.12, W * 0.58), random(H * 0.54, box.y1 - 12), random(3.5, 9.5));
+      }
+    }
+
+    function setup() { createCanvas(W, H).parent("canvas-host"); pixelDensity(1); noLoop(); }
+    function draw() { randomSeed(currentSeed); noiseSeed(currentSeed); renderCottonPaper(currentSeed); renderScene(); document.getElementById("seed-out").textContent = currentSeed; }
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") { e.preventDefault(); currentSeed = floor(random(1, 99999)); redraw(); }
+      else if (e.key === "s" || e.key === "S") saveCanvas(`mineral-print-${currentSeed}`, "png");
+    });
+  </script>
+</body>
+</html>
