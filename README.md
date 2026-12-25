@@ -1,17 +1,22 @@
 # mineral-wash-editorial-print
 
+English | [简体中文](README.zh-CN.md)
+
 An open-source AI Agent Skill (`SKILL.md`) that transforms any photograph or text scene concept into a **minimalist mineral-watercolor and sumi-ink editorial print** — combining cold-press cotton rag granulation, abstract geometric color-fields, negative-space cutouts, and hairline algorithmic drafting lines.
 
 Built by [kevalin](https://github.com/kevalin). Compatible with the [Agent Skills](https://agentskills.io) standard across Claude Code, Cursor, Codex, Gemini CLI, Windsurf, Antigravity, and 40+ agent runtimes.
 
 ## Gallery
 
-All three prints below were generated directly from everyday smartphone photos using `mineral-wash-editorial-print` on the first pass:
+All four prints below were generated directly from everyday smartphone photos using `mineral-wash-editorial-print`:
 
-| Sculptural Light-Shaft Monolith | Threshold-Hero Still Life | Tea-Stained Diagonal Sunbeam |
-| :---: | :---: | :---: |
-| ![Monolith Underpass](examples/monolith-underpass.jpg) | ![Dirty Coffee Print](examples/dirty-coffee-still-life.jpg) | ![Sunlit Cafe Print](examples/sunlit-cafe-interior.jpg) |
-| `Micro-Anchor` · Slate Mist & Storm Indigo | `Threshold-Hero` · Mineral Teal & Amber | `Micro-Anchor` · Slate Blue & Coral Terracotta |
+| Sculptural Light-Shaft Monolith | Charred-Timber Forest Cabin |
+| :---: | :---: |
+| ![Monolith Underpass](examples/monolith-underpass.jpg) | ![Charred-Timber Cabin](examples/charred-timber-cabin.jpg) |
+| `Micro-Anchor` · Slate Mist & Storm Indigo | `Micro-Anchor` · Stacked Frost Blue & Tuscan Emerald |
+| **Threshold-Hero Still Life** | **Tea-Stained Diagonal Sunbeam** |
+| ![Dirty Coffee Print](examples/dirty-coffee-still-life.jpg) | ![Sunlit Cafe Print](examples/sunlit-cafe-interior.jpg) |
+| `Threshold-Hero` · Mineral Teal & Amber | `Micro-Anchor` · Slate Blue & Coral Terracotta |
 
 ---
 
@@ -78,6 +83,8 @@ Traditional photo-to-watercolor filters and naive `img2img` prompts fail because
 ```text
 mineral-wash-editorial-print/
 ├── SKILL.md                                    # Core agent workflow & 6-point verification gate
+├── README.md                                   # English documentation
+├── README.zh-CN.md                             # Simplified Chinese documentation
 ├── references/
 │   └── printmaking-and-code-grammar.md         # 12 compositional archetypes & p5.js optical physics
 ├── assets/
