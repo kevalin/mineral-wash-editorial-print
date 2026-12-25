@@ -18,8 +18,6 @@
 | ![Dirty Coffee Print](examples/dirty-coffee-still-life.jpg) | ![Sunlit Cafe Print](examples/sunlit-cafe-interior.jpg) |
 | `Threshold-Hero` · 矿物青绿与琥珀赭 | `Micro-Anchor` · 灰岩蓝与珊瑚赤陶 |
 
----
-
 ## 快速安装与使用
 
 ### 安装
@@ -53,8 +51,6 @@ git clone https://github.com/kevalin/mineral-wash-editorial-print.git ~/.agents/
 用 mineral-wash-editorial-print 的 p5.js 代码分支写一张可交互生成版画：灰钢蓝与苔绿矿物色块下的霜林灌木。
 ```
 
----
-
 ## 为什么普通水彩滤镜不好看？
 
 传统照片转水彩滤镜和直接套 `img2img` 水彩 prompt 有一个共同毛病：它们把相机拍到的杂物原封不动全留了下来。路牌、施工围栏、垃圾桶、杂乱楼宇和墙面店招糊成一片粉色或灰色的水彩噪点，画面怎么调都显得脏。
@@ -68,8 +64,6 @@ git clone https://github.com/kevalin/mineral-wash-editorial-print.git ~/.agents/
   - **`Portrait-Hero（人像安全模式）`** 适合近景人像与合照，面部只用半透明暖赭薄罩染加纸白高光塑形，严禁浓黑墨线横穿鼻梁、牙齿或脸颊阴影，制图线也会自动绕开五官。
 - **物理水彩颗粒与几何制图线并置**：棉纸凹谷的矿物絮凝、湿边咖啡环积色、边缘飞白微溅点，配上越界延伸到白纸上的 `0.5px` 铅笔尺规弦线、黑白双曝光交错枝条与 `1px` 折线几何轮廓光环。
 - **6 点视觉校验门禁**：出图后逐项检查纸边留白、背景减法程度、颗粒质感、下沿破界、人像与制图线纪律，以及最多两种主水彩颜料的克制配色。
-
----
 
 ## 支持的三种输出模式
 

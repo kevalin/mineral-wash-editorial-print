@@ -18,8 +18,6 @@ All four prints below were generated directly from everyday smartphone photos us
 | ![Dirty Coffee Print](examples/dirty-coffee-still-life.jpg) | ![Sunlit Cafe Print](examples/sunlit-cafe-interior.jpg) |
 | `Threshold-Hero` · Mineral Teal & Amber | `Micro-Anchor` · Slate Blue & Coral Terracotta |
 
----
-
 ## Quick Start
 
 ### 1. Install via `npx skills` (Recommended)
@@ -51,8 +49,6 @@ Use mineral-wash-editorial-print to create a 16:9 desktop wallpaper of a solitar
 Use mineral-wash-editorial-print (p5.js code branch) to build an interactive generative print of a frost thicket under a steel-blue and lichen-sage wash.
 ```
 
----
-
 ## Why Not a Watercolor Filter?
 
 Traditional photo-to-watercolor filters and naive `img2img` prompts fail because they preserve **100% of camera clutter** — turning street signs, trash bins, background buildings, and complex textures into muddy pastel noise.
@@ -69,8 +65,6 @@ Traditional photo-to-watercolor filters and naive `img2img` prompts fail because
    - `6–18` hairline ruled graphite drafting chords overshooting the wash edge onto bare paper;
    - Double-exposure black + paper-cream (`#F4EEE2`) botanical stems and `1px` angular polygonal contour halos.
 4. **6-Point Visual Verification Gate**: Every generated image or canvas render is audited against margin, abstraction, granulation, threshold breakout, portrait safety, and 2-pigment palette discipline before delivery.
-
----
 
 ## Supported Output Modes
 
